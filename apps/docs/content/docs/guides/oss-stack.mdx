@@ -1,10 +1,10 @@
 ---
 title: "Self-Host & Hack on the Complete OSS Stack (hanzoai/*)"
-description: "Complete architectural map of hanzoai/{cli,node,vm,cloud,gen,dev-v1,engine,visor,vfs,mcp,base,commerce,iam,kms}, canonical Makefile targets, and contributor setup."
+description: "Architectural map of hanzoai/{cli,node,vm,cloud,gen,dev,engine,router,visor,vfs,mcp,base,commerce,iam,kms}, canonical Makefile targets, and contributor setup."
 icon: GitBranch
 ---
 
-Every layer of the Hanzo AI Operating System is built in the open across **Go** (control plane, IAM, KMS, Base, Commerce, Gateway) and **Rust** (CLI, inference engine, coding agent, microVM hypervisor, VFS, ZAP wire protocol) — speaking HTTP `/v1/*` and zero-copy [ZAP](/docs/zap) across boundaries, never brittle cross-language FFI.
+The Hanzo stack is built in **Go** (control plane, Base, Commerce, VFS) and **Rust** (CLI, inference engine, routing core, microVMs), speaking HTTP `/v1/*` and [ZAP](/docs/zap) across boundaries rather than cross-language FFI. Most of it is public source; a few services are hosted only. [What is open in Hanzo](/docs/open-source) lists each repository's license and what is API-only.
 
 ## Complete `hanzoai/*` Repository Map
 
@@ -12,12 +12,13 @@ Every layer of the Hanzo AI Operating System is built in the open across **Go** 
 | --- | --- | --- | --- |
 | **Unified CLI & Daemon** | [`hanzoai/cli`](https://github.com/hanzoai/cli) | Rust | `hanzo` CLI + `hanzod` daemon (`hanzo start`, `hanzo up`, `hanzo deploy`, generated `/v1` verbs) |
 | **OSS Cloud Control Plane** | [`hanzoai/cloud`](https://github.com/hanzoai/cloud) | Go + TS | Single-binary `/v1` API gateway, AI router, console UI (`ghcr.io/hanzoai/cloud-oss:main`) |
-| **Inference & Enso Router** | [`hanzoai/engine`](https://github.com/hanzoai/engine) | Rust | High-throughput local/cluster LLM & embedding server + open Enso routing engine |
-| **Terminal Coding Agent** | [`hanzoai/dev-v1`](https://github.com/hanzoai/dev-v1) | Rust | `hanzo dev` autonomous coding agent with multi-agent mesh and native ACP/ZAP |
+| **Inference Engine** | [`hanzoai/engine`](https://github.com/hanzoai/engine) | Rust | Local and cluster LLM and embedding server (`hanzo engine serve`) |
+| **Routing Core** | [`hanzoai/router`](https://github.com/hanzoai/router) | Rust | Memory-aware local-or-cloud placement; see [Route between local and cloud models](/docs/guides/local-first-routing). The hosted [Enso](/docs/models/enso) policy is API-only |
+| **Coding Agents** | [`hanzoai/dev`](https://github.com/hanzoai/dev) | TypeScript | Hanzo Dev: coding agents across desktop, web and cloud. The terminal agent ships in the `hanzo` CLI |
 | **Managed Agent Runtime** | [`hanzoai/gen`](https://github.com/hanzoai/gen) | Go + Rust | Stateful `/v1/agent` execution loops, durable runs, A2A handoffs, and tool dispatch |
 | **HIP-0300 MCP Server** | [`hanzoai/mcp`](https://github.com/hanzoai/mcp) | TS / Rust | Canonical 19-tool Model Context Protocol server (`@hanzo/mcp`) |
 | **MicroVM & Substrate** | [`hanzoai/vm`](https://github.com/hanzoai/vm) · [`hanzoai/visor`](https://github.com/hanzoai/visor) | Rust + Go | Hardware-isolated microVMs, warm local `k3s` VM host, and `/v1/sandbox` fleet scheduler |
-| **Snapshot Filesystem** | [`hanzoai/vfs`](https://github.com/hanzoai/vfs) | Rust | Copy-on-write virtual filesystem for instant agent sandbox branching & rollback |
+| **Virtual Filesystem** | [`hanzoai/vfs`](https://github.com/hanzoai/vfs) | Go | S3-backed virtual block filesystem for stateful services and agent sandboxes |
 | **Compute Node** | [`hanzoai/node`](https://github.com/hanzoai/node) | Rust | Sovereign node daemon joining local/cluster GPUs to Hanzo Network |
 | **Identity & Secrets** | [`hanzoai/iam`](https://github.com/hanzoai/iam) · [`hanzoai/kms`](https://github.com/hanzoai/kms) | Go | OIDC/SAML/Web3 identity (`hanzo.ai`) and envelope-encrypted secret vaults |
 | **Realtime Data & Billing** | [`hanzoai/base`](https://github.com/hanzoai/base) · [`hanzoai/commerce`](https://github.com/hanzoai/commerce) | Go | Realtime SQL/GraphQL/Auth backend and usage metering, subscriptions & x402 ledger |
@@ -55,10 +56,11 @@ hanzo dev "add integration test for /v1/kv bucket TTL expiration and run make te
 
 ## Progressive Repository Index (`hanzoskills.com` & `forge.hanzo.ai`)
 
-Working with an AI agent across multiple repositories? Point it at [hanzoskills.com/CLAUDE.md](https://hanzoskills.com/CLAUDE.md) so it navigates **2,832+ open-source repositories** on [forge.hanzo.ai](https://forge.hanzo.ai) and [github.com/hanzoai](https://github.com/hanzoai) via 3-tier progressive disclosure.
+Working with an AI agent across multiple repositories? Point it at [hanzoskills.com/CLAUDE.md](https://hanzoskills.com/CLAUDE.md) so it can navigate the public repositories on [forge.hanzo.ai](https://forge.hanzo.ai) and [github.com/hanzoai](https://github.com/hanzoai) through 3-tier progressive disclosure.
 
 ## Next Steps
 
 - [Boot Local OSS Cloud & Warm k3s (`hanzo up`)](/docs/guides/local-cloud) — master the 3-layer local cluster lifecycle.
 - [Engineering Philosophy (HIP-0127)](/docs/architecture/philosophy) — why Hanzo enforces one OpenAPI contract, thin SDKs, and ZAP over FFI.
 - [Browse Upstream Project Docs](/docs/projects) — mirrored documentation for individual `hanzoai/*` open-source packages.
+- [What is open in Hanzo](/docs/open-source) — licenses, open weights, and what is API-only.

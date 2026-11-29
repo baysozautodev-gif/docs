@@ -6,6 +6,7 @@
   "pages": [
     "local-cloud",
     "private-ai",
+    "local-first-routing",
     "hello",
     "chat",
     "agent",
