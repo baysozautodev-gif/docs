@@ -219,7 +219,7 @@ answer is synchronous: there is nothing to assemble.
 **No `generate_link` handoff.** WorkOS mints a single-use URL with an `intent` —
 `sso`, `dsync`, `audit_logs` — good for five minutes, and you email it to somebody
 who has no account with you. Here the customer's admin has an account: invite them
-with `POST /v1/iam/invitations`, they sign in at hanzo.ai and administer their own
+with `POST /v1/iam/invitations`, they sign in at hanzo.ai/login and administer their own
 org in platform.hanzo.ai. Better every day after the first, worse on the first.
 
 **No SCIM Groups.** The directory provisions people and only people:
