@@ -82,9 +82,9 @@ curl https://api.hanzo.ai/v1/chat/completions \
 | `enso-ultra` | 4x |
 
 A fast `enso-auto` call bills twice the price of the tier that answers. Fast
-mode is always extra: it is billed from prepaid balance on every plan,
-Unlimited included. Without prepaid balance, a fast request is served at the
-normal speed and price.
+mode is always extra: it is billed from prepaid balance on every plan.
+Without prepaid balance, a fast request is served at the normal speed and
+price.
 
 ## Who serves a request
 
@@ -96,9 +96,8 @@ Where a request is served depends on who pays for it.
 - **Free-plan callers, and callers with no funds,** are served by the fallback
   pool first, then by the NVIDIA lane.
 
-What the NVIDIA lane serves counts against your plan's usage; Unlimited has no
-usage cap. What a paid provider serves is billed at list price from prepaid
-balance, on every plan.
+What the NVIDIA lane serves counts against your plan's usage. What a paid
+provider serves is billed at list price from prepaid balance, on every plan.
 
 ## What answers each tier
 
