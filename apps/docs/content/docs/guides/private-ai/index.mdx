@@ -82,6 +82,10 @@ zenlm/zen-nano-0.6b                            6.13 GiB  442ced4e
 
 ## 4. Serve it on loopback only
 
+<Callout type="warn">
+On 2026-11-29 we ran this step with the engine that `npm i -g hanzo` actually downloads (release v1.7.92). It stopped with `Error: shape mismatch for model.embed_tokens.weight`. The engine built from `hanzoai/engine` `main` loaded `zen-nano` and answered. Until a new release ships, build the engine from source as shown in [Deploy and test Hanzo on your own machine](/docs/self-hosting/quickstart#part-2-run-a-model-with-hanzo-engine).
+</Callout>
+
 ```bash
 HF_HUB_OFFLINE=1 hanzo engine serve zen-nano -- --serve-ip 127.0.0.1
 ```

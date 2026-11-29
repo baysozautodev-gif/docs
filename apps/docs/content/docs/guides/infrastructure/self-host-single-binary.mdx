@@ -21,6 +21,10 @@ related_courses:
 status: shipped
 ---
 
+<Callout type="warn">
+For a tested path that works without access to private modules, use [Deploy and test Hanzo on your own machine](/docs/self-hosting/quickstart). In a clean test on 2026-11-29, building `hanzoai/cloud` from source stopped with `could not read Username for 'https://github.com'`, because it depends on Go modules that are not public yet.
+</Callout>
+
 **The hosted cloud and the binary you run on your own metal are the same software.** Self-host `hanzoai/cloud` for air-gapped, sovereign, or zero-egress environments with identical SDKs and CLI commands.
 
 ## Architecture & contract

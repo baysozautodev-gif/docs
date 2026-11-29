@@ -6,6 +6,10 @@ description: Where each open-source component lives, how the local stack fits to
 
 This guide covers how to deploy, wire, and smoke-test a local or air-gapped Hanzo installation from clean source and prebuilt binaries, with no connection to `api.hanzo.ai`.
 
+<Callout type="warn">
+**New here? Start with [Deploy and test Hanzo on your own machine](/docs/self-hosting/quickstart).** It is a short, tested path: Hanzo Cloud from the published Docker image, a model on Hanzo Engine, and the checks that prove both work. In a clean test on 2026-11-29, the source builds of `hanzoai/cloud` and `hanzoai/iam` described below stopped with `could not read Username for 'https://github.com'`, because they depend on Go modules that are not public yet. The quickstart lists what works today and what does not.
+</Callout>
+
 ## Where everything lives
 
 The hosted cloud (`api.hanzo.ai`) and a self-hosted installation are built from the same open-source repositories under [`github.com/hanzoai`](https://github.com/hanzoai). Each repository owns one distinct boundary:
