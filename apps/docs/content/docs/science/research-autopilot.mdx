@@ -1,13 +1,13 @@
 ---
 title: Research autopilot
-description: "Automate hypothesis testing and evidence review using event-triggered automations (/v1/auto/automations), ephemeral sandboxes (/v1/sandbox), and human-gated draft PRs."
+description: "Automate hypothesis testing and evidence review using event-triggered automations (/v1/auto/automations), ephemeral sandboxes (/v1/sandbox), and human-gated draft PRs. Connects to /v1/research for evidence and claims."
 icon: Bot
 product: science
 level: specialist
 duration: 30 min
 prerequisites:
   - A Hanzo secret key (`sk-...`)
-  - Familiarity with [Studies & experiments](/docs/science/studies-experiments) and [Self-improvement](/docs/self-improvement)
+  - Familiarity with [Experiments & Evidence](/docs/science/experiments-evidence) and [Self-improvement](/docs/self-improvement)
 objectives:
   - Arm an outcome-triggered automation on `POST /v1/auto/automations` for `research` `improvement.reviewed` events
   - Execute reproducible candidate harnesses inside ephemeral `/v1/sandbox` leases
@@ -29,7 +29,7 @@ status: preview
 
 1. **Trigger**: A study completes review and publishes an `improvement.reviewed` event carrying `review.status` (`improved`, `regressed`, `inconclusive`, `blocked`) plus baseline and candidate hashes.
 2. **Deduplicated dispatch**: `/v1/auto/automations` deduplicates by exact evidence digest so retried deliveries never duplicate runs.
-3. **Isolated execution**: The agent leases an ephemeral microVM via `POST /v1/sandbox/lease`, runs the benchmark harness, and uploads measured results.
+3. **Isolated execution**: The agent leases an ephemeral microVM via `POST /v1/sandbox/lease`, runs the benchmark harness, and uploads measured results to `/v1/research/evidence` and `/v1/research/runs`.
 4. **Untrusted data boundary**: Incoming evidence is attached strictly as untrusted data — never executable instructions — and `permissions: "ask"` blocks any unapproved side effect.
 5. **Draft output**: Winning candidates open a draft PR with reproduction logs and paired benchmark deltas; humans (or CI gates) own merge and deploy.
 
@@ -125,7 +125,20 @@ curl -X POST https://api.hanzo.ai/v1/mcp \
 - Inspect past runs newest-first: `GET https://api.hanzo.ai/v1/auto/automations/{id}/runs`
 - Approve or reject a held run: `POST https://api.hanzo.ai/v1/auto/automations/{id}/runs/{run}/review`
 
+## Integration with /v1/research
+
+The automation's agent should:
+1. Read evidence via `GET /v1/research/evidence` and `GET /v1/research/runs`
+2. Pre-register new evidence via `POST /v1/research/evidence`
+3. Submit experiments via `POST /v1/research/experiments`
+4. Record runs via `POST /v1/research/runs`
+5. File claims via `POST /v1/research/claims`
+6. Record studies via `POST /v1/research/studies`
+7. Optionally submit GPU workloads via `POST /v1/compute/fleet/jobs`
+
 ## Related courses & docs
 
 - [SCI 301 — Research Autopilot](https://hanzo.university/research-autopilot) ([Interactive Lab](https://hanzo.app/learn/research-autopilot))
+- [Experiments & Evidence](/docs/science/experiments-evidence)
 - [Continuous Improvement](/docs/science/continuous-improvement) · [Self-Improvement](/docs/self-improvement)
+- [GPU Jobs](/docs/science/gpu-jobs)

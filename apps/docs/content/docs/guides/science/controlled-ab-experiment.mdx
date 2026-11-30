@@ -1,15 +1,17 @@
 ---
-title: "Run deterministic A/B rollouts on /v1/experiment"
-description: "Bucket live subjects deterministically with GET /v1/experiment/{id}/assign, analyze outcomes via /analyze, and promote winners via /decide."
+title: "Run controlled experiments on /v1/research/experiments"
+description: "Pre-register evidence, append experiment versions, record runs, file claims and studies on /v1/research. The legacy /v1/experiment A/B rollout API is deprecated."
 product: science
 level: practitioner
 duration: 20 min
 prerequisites:
   - "A Hanzo secret key (`sk-...`)"
 objectives:
-  - "Create a two-arm experiment on POST /v1/experiment"
-  - "Bucket subjects deterministically without polluting exposure logs"
-  - "Analyze significance and promote the winning arm atomically with audit provenance"
+  - "Pre-register evidence via POST /v1/research/evidence before any data"
+  - "Append experiment versions via POST /v1/research/experiments"
+  - "Record executions via POST /v1/research/runs with derived completion"
+  - "File confirmatory claims via POST /v1/research/claims"
+  - "Record studies via POST /v1/research/studies"
 surfaces:
   - cli
   - sdk
@@ -20,69 +22,249 @@ related_courses:
 status: shipped
 ---
 
-**Prove that a model or prompt upgrade moves real user metrics before rolling it to 100% of traffic.** `/v1/experiment` separates deterministic assignment, statistical analysis, and audited winner promotion.
+**Pre-register first, then run, then post the verdict.** Hanzo's `/v1/research` separates evidence pre-registration (immutable, hash-addressed), experiment versioning (canonical + retained), claims (confirmatory with hypothesis ordering, exploratory without), and studies (the question runs answer) into explicit endpoints.
 
-## Architecture & contract
+> **Deprecation note:** `/v1/experiment` (create, assign, analyze, decide) is deprecated for Science workflows. Use `/v1/research/experiments`, `/v1/research/evidence`, `/v1/research/runs`, `/v1/research/claims`, `/v1/research/studies` instead.
 
-`assign` is a pure read that hashes `(experiment_id, subject)` consistently; your app logs an exposure event on `/v1/event` only when the user actually triggers the code path. `analyze` computes lift without mutating flags; `decide` atomically sets the winner to 100% and stamps the deciding principal.
+## Research lifecycle
 
-**Primary endpoint:** `POST /v1/experiment` · **Status:** `shipped` · **Level:** `practitioner`
+```mermaid
+flowchart LR
+    E1["1. POST /v1/research/evidence<br/>(pre-register: uri, kind, content)"] --> E2["2. POST /v1/research/experiments<br/>(append experiment + attempts)"]
+    E2 --> E3["3. POST /v1/research/runs<br/>(record executions, derived completion)"]
+    E3 --> C1["4. POST /v1/research/claims<br/>(confirmatory: hypothesis_id + run_id<br/>exploratory: metric + effect_size)"]
+    C1 --> R1["5. POST /v1/research/claims/{id}/replicate<br/>(independent run, HIP-1403 §3.1)"]
+    R1 --> S1["6. POST /v1/research/studies<br/>(question + findings)"]
+    S1 --> T1["7. GET /v1/research/totals<br/>(headline aggregate + per-kind)"]
+```
 
-## Run it across all four surfaces
+## Quick start: pre-register → run → claim → study
+
+### 1. Pre-register evidence
+
+```bash
+curl -s -X POST https://api.hanzo.ai/v1/research/evidence \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "uri": "techdata://sph/tsb/22",
+    "kind": "document",
+    "content": {"bulletin": "TSB-22", "endurance_h": 8.1},
+    "source": {"system": "techdata", "revision": "A"}
+  }' | jq '.'
+```
+
+### 2. Append experiment versions
+
+```bash
+curl -s -X POST https://api.hanzo.ai/v1/research/experiments \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "experiments": [{
+      "id": "benchmark:zen-1:mmlu",
+      "kind": "benchmark",
+      "metric": "accuracy",
+      "subject": "zen-1",
+      "ts": 1750000000,
+      "value": 0.81
+    }],
+    "attempts": []
+  }' | jq '.'
+```
+
+### 3. Record executions
+
+```bash
+curl -s -X POST https://api.hanzo.ai/v1/research/runs \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "runs": [{
+      "id": "locomo-all-context-k20-enso-flash",
+      "benchmark": "locomo",
+      "split": "all",
+      "system": "enso-flash",
+      "questions": 282,
+      "answered": 282,
+      "ended": "2026-09-10T21:24:01Z"
+    }]
+  }' | jq '.'
+```
+
+### 4. File a confirmatory claim
+
+```bash
+curl -s -X POST https://api.hanzo.ai/v1/research/claims \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "mode": "confirmatory",
+    "hypothesis_id": "sha256:...",
+    "run_id": "swe-verified-cand-1",
+    "metric": "pass@1",
+    "effect_size": 0.042
+  }' | jq '.'
+```
+
+### 5. Record a study
+
+```bash
+curl -s -X POST https://api.hanzo.ai/v1/research/studies \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "studies": [{
+      "id": "memory-retrieval-2026",
+      "question": "does graph-shaped retrieval beat dense-only on long conversations",
+      "findings": "graph retrieval +12% pass@1 on long-context, p<0.01"
+    }]
+  }' | jq '.'
+```
+
+### 6. Get totals
+
+```bash
+curl -s "https://api.hanzo.ai/v1/research/totals" \
+  -H "Authorization: Bearer $HANZO_API_KEY" | jq '.'
+```
+
+## Run on all four surfaces
 
 <Tabs items={['CLI', 'SDK', 'HTTP', 'MCP']}>
 <Tab value="CLI">
 ```bash
-hanzo experiment create --data '{"name":"kai-triage-rollout","variants":[{"key":"control","weight":50},{"key":"kai_v2","weight":50}]}'
-hanzo experiment assign "$EXP_ID" --subject "org_123"
-hanzo experiment analyze "$EXP_ID"
-hanzo experiment decide "$EXP_ID" --data '{"winner":"kai_v2"}'
+# Evidence
+hanzo research evidence post --uri "techdata://sph/tsb/22" --kind document --content '{"endurance_h":8.1}'
+
+# Experiments
+hanzo research experiments post --data '{"experiments":[{"id":"benchmark:zen-1:mmlu","kind":"benchmark","metric":"accuracy","subject":"zen-1","ts":1750000000,"value":0.81}]}'
+
+# Runs
+hanzo research runs post --data '{"runs":[{"id":"locomo-all-context-k20-enso-flash","benchmark":"locomo","split":"all","system":"enso-flash","questions":282,"answered":282,"ended":"2026-09-10T21:24:01Z"}]}'
+
+# Claims
+hanzo research claims post --mode confirmatory --hypothesis_id sha256:... --run_id swe-verified-cand-1 --metric pass@1 --effect_size 0.042
+
+# Studies
+hanzo research studies post --data '{"studies":[{"id":"memory-retrieval-2026","question":"does graph-shaped retrieval beat dense-only on long conversations"}]}'
+
+# Totals
+hanzo research totals
 ```
 </Tab>
 <Tab value="SDK">
-<Tabs items={['TypeScript', 'Python']}>
-<Tab value="TypeScript">
-```ts
-import { Configuration, ExperimentApi } from 'hanzoai';
-
-const exp = new ExperimentApi(new Configuration({ accessToken: process.env.HANZO_API_KEY }));
-const { data: created } = await exp.postExperiment({
-  name: 'kai-triage-rollout',
-  variants: [{ key: 'control', weight: 50 }, { key: 'kai_v2', weight: 50 }],
-});
-const { data: bucket } = await exp.getExperimentByIdAssign(created.id, 'org_123');
-console.log({ id: created.id, bucket });
-```
-</Tab>
+<Tabs items={['Python', 'Rust']}>
 <Tab value="Python">
 ```python
 import os
-from hanzoai.cloud import ApiClient, Configuration
-from hanzoai.cloud.api import ExperimentApi
+from hanzo_research import HanzoResearch
 
-api = ExperimentApi(ApiClient(Configuration(access_token=os.environ["HANZO_API_KEY"])))
-created = api.post_experiment({"name": "kai-triage-rollout", "variants": [{"key": "control", "weight": 50}, {"key": "kai_v2", "weight": 50}]})
-print(api.get_experiment_by_id_assign(created["id"], subject="org_123"))
+client = HanzoResearch(api_key=os.environ["HANZO_API_KEY"])
+
+# Evidence
+evidence = client.evidence.post(
+    uri="techdata://sph/tsb/22",
+    kind="document",
+    content={"endurance_h": 8.1},
+    source={"system": "techdata", "revision": "A"}
+)
+
+# Experiments
+experiments = client.experiments.post(
+    experiments=[{"id": "benchmark:zen-1:mmlu", "kind": "benchmark", "metric": "accuracy", "subject": "zen-1", "ts": 1750000000, "value": 0.81}]
+)
+
+# Runs
+runs = client.runs.post(
+    runs=[{"id": "locomo-all-context-k20-enso-flash", "benchmark": "locomo", "split": "all", "system": "enso-flash", "questions": 282, "answered": 282, "ended": "2026-09-10T21:24:01Z"}]
+)
+
+# Claims
+claim = client.claims.post(
+    mode="confirmatory",
+    hypothesis_id="sha256:...",
+    run_id="swe-verified-cand-1",
+    metric="pass@1",
+    effect_size=0.042
+)
+
+# Studies
+studies = client.studies.post(
+    studies=[{"id": "memory-retrieval-2026", "question": "does graph-shaped retrieval beat dense-only on long conversations"}]
+)
+
+# Totals
+totals = client.totals.get()
+```
+</Tab>
+<Tab value="Rust">
+```rust
+use hanzo_research::{HanzoResearch, Evidence, Experiment, Run, Claim, Study};
+
+let client = HanzoResearch::new(std::env::var("HANZO_API_KEY")?);
+
+// Evidence
+let evidence = client.evidence().post(Evidence {
+    uri: "techdata://sph/tsb/22".into(),
+    kind: "document".into(),
+    content: serde_json::json!({"endurance_h": 8.1}),
+    source: Some(serde_json::json!({"system": "techdata", "revision": "A"})),
+}).await?;
+
+// Experiments
+let experiments = client.experiments().post(vec![Experiment {
+    id: "benchmark:zen-1:mmlu".into(),
+    kind: "benchmark".into(),
+    metric: "accuracy".into(),
+    subject: "zen-1".into(),
+    ts: 1750000000,
+    value: 0.81,
+}]).await?;
+
+// Runs
+let runs = client.runs().post(vec![Run {
+    id: "locomo-all-context-k20-enso-flash".into(),
+    benchmark: "locomo".into(),
+    split: "all".into(),
+    system: "enso-flash".into(),
+    questions: 282,
+    answered: 282,
+    ended: "2026-09-10T21:24:01Z".parse()?,
+}]).await?;
+
+// Claims
+let claim = client.claims().post(Claim {
+    mode: "confirmatory".into(),
+    hypothesis_id: Some("sha256:...".into()),
+    run_id: "swe-verified-cand-1".into(),
+    metric: "pass@1".into(),
+    effect_size: 0.042,
+}).await?;
+
+// Studies
+let studies = client.studies().post(vec![Study {
+    id: "memory-retrieval-2026".into(),
+    question: "does graph-shaped retrieval beat dense-only on long conversations".into(),
+    findings: None,
+}]).await?;
+
+// Totals
+let totals = client.totals().get().await?;
 ```
 </Tab>
 </Tabs>
 </Tab>
 <Tab value="HTTP">
 ```bash
-EXP_ID=$(curl -s -X POST https://api.hanzo.ai/v1/experiment \
-  -H "Authorization: Bearer $HANZO_API_KEY" -H "Content-Type: application/json" \
-  -d '{"name":"kai-triage-rollout","variants":[{"key":"control","weight":50},{"key":"kai_v2","weight":50}]}' | jq -r '.id')
-
-curl -s "https://api.hanzo.ai/v1/experiment/${EXP_ID}/assign?subject=org_123" \
-  -H "Authorization: Bearer $HANZO_API_KEY" | jq '.'
-
-curl -s -X POST "https://api.hanzo.ai/v1/experiment/${EXP_ID}/analyze" \
-  -H "Authorization: Bearer $HANZO_API_KEY" | jq '.'
+# All examples above use HTTP directly with curl
+# See each step above for the exact curl commands
 ```
 </Tab>
 <Tab value="MCP">
 ```bash
-curl -s -X POST https://api.hanzo.ai/v1/mcp \
+# Evidence
+curl -X POST https://api.hanzo.ai/v1/mcp \
   -H "Authorization: Bearer $HANZO_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{
@@ -90,8 +272,36 @@ curl -s -X POST https://api.hanzo.ai/v1/mcp \
     "id": 1,
     "method": "tools/call",
     "params": {
-      "name": "experiment",
-      "arguments": {"op": "get_experiment", "input": {}}
+      "name": "research",
+      "arguments": {"op": "post_evidence", "input": {"uri": "techdata://sph/tsb/22", "kind": "document", "content": {"endurance_h": 8.1}}}
+    }
+  }'
+
+# Experiments
+curl -X POST https://api.hanzo.ai/v1/mcp \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "research",
+      "arguments": {"op": "post_experiments", "input": {"experiments": [{"id": "benchmark:zen-1:mmlu", "kind": "benchmark", "metric": "accuracy", "subject": "zen-1", "ts": 1750000000, "value": 0.81}]}}
+    }
+  }'
+
+# Claims
+curl -X POST https://api.hanzo.ai/v1/mcp \
+  -H "Authorization: Bearer $HANZO_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/call",
+    "params": {
+      "name": "research",
+      "arguments": {"op": "post_claim", "input": {"mode": "confirmatory", "hypothesis_id": "sha256:...", "run_id": "swe-verified-cand-1", "metric": "pass@1", "effect_size": 0.042}}
     }
   }'
 ```
@@ -100,15 +310,14 @@ curl -s -X POST https://api.hanzo.ai/v1/mcp \
 
 ## Verify the outcome
 
-- Call `assign` twice for `subject=org_123` and assert identical arm assignment.
-- Verify `decide` stamps winner, credential, and timestamp.
-
-## Production guardrails
-
-- Pre-commit minimum sample size and stop dates before looking at interim p-values to avoid peeking bias.
+- Evidence version ordinals create an auditable pre-registration sequence
+- Experiment canonical + retained counts show deduplication vs full history
+- Run completion is derived from `questions`, `answered`, `ended` — never taken from body
+- Confirmatory claims require `hypothesis_id` with sequence preceding the run
+- Studies bind runs to questions and findings
 
 ## Next steps & Hanzo University
 
-- [Studies & Controlled Experiments](/docs/science/studies-experiments)
+- [Experiments & Evidence](/docs/science/experiments-evidence) — full endpoint reference
 
 - **[SCI 201 — Autonomous Research](https://hanzo.university/autonomous-research)** ([Launch interactive lab on hanzo.app/learn](https://hanzo.app/learn/autonomous-research))

@@ -33,10 +33,10 @@ See the full native architecture on [Self-improvement](/docs/self-improvement). 
 | 1. **Observe** | Production traces (`/v1/eval/traces`), corrections (`/v1/decisions/{decision}/corrections`), Enso feedback (`/v1/ai/feedback`) | Hashed outcome record |
 | 2. **Remember** | Scoped memory extraction in `hanzo dev` (`dev memory enable`) | Deduplicated personal or workspace memory |
 | 3. **Classify** | Kai `agent.learn@1` chooses `none`, `memory`, `experiment`, or `improvement` | Calibrated recommendation under `kai.toml` mode |
-| 4. **Hypothesize** | Improvement study or controlled experiment (`/v1/experiment`) | Falsifiable acceptance spec |
+| 4. **Hypothesize** | Improvement study or controlled experiment (`/v1/research/experiments`, `/v1/research/evidence`) | Falsifiable acceptance spec |
 | 5. **Build & Verify** | Isolated `/v1/sandbox` + `hanzo dev` regression harness | Failing-before / passing-after test proof |
 | 6. **Review & Publish** | Draft PR or `POST /v1/capabilities/{name}/publish` | Audited release |
-| 7. **Re-measure** | `GET /v1/eval/metrics` & `GET /v1/benchmark/history` | Longitudinal delta |
+| 7. **Re-measure** | `GET /v1/eval/metrics`, `GET /v1/benchmark/history`, `GET /v1/research/totals` | Longitudinal delta |
 
 ## Wire the three continuous signals
 
@@ -118,3 +118,5 @@ curl -X POST https://api.hanzo.ai/v1/mcp \
 - [AUTO 101 — Continuous Improvement](https://hanzo.university/continuous-improvement) ([Interactive Lab](https://hanzo.app/learn/continuous-improvement))
 - [SCI 401 — Recursive Improvement](https://hanzo.university/recursive-improvement) ([Interactive Lab](https://hanzo.app/learn/recursive-improvement))
 - [Self-Improvement Architecture](/docs/self-improvement)
+- [Experiments & Evidence](/docs/science/experiments-evidence)
+- [Research Autopilot](/docs/science/research-autopilot)

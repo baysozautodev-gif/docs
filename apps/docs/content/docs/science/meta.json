@@ -4,10 +4,11 @@
   "icon": "FlaskConical",
   "pages": [
     "scientific-method",
-    "studies-experiments",
+    "experiments-evidence",
     "research-autopilot",
     "benchmarking",
     "reproducibility",
-    "continuous-improvement"
+    "continuous-improvement",
+    "gpu-jobs"
   ]
 }

@@ -74,8 +74,13 @@ The three surfaces have separate jobs:
 
 | Surface | Job |
 | --- | --- |
-| `/v1/research` | Record tasks, studies, versioned runs, provenance and private findings. |
-| `/v1/experiment` | Assign controlled variants, analyze outcomes and record A/B evidence. |
+| `/v1/research/evidence` | Pre-register immutable evidence (hash-addressed). |
+| `/v1/research/experiments` | Append versioned experiment and attempt records (canonical + retained). |
+| `/v1/research/runs` | Record executions with derived completion. |
+| `/v1/research/claims` | File confirmatory or exploratory claims backed by runs. |
+| `/v1/research/studies` | Record the questions runs answer and findings. |
+| `/v1/research/totals` | Headline aggregate + per-kind breakdown. |
+| `/v1/experiment` | Assign controlled variants, analyze outcomes and record A/B evidence (deprecated for Science workflows). |
 | `/v1/benchmark` | Read and compare measured attempts and curated claims. |
 
 For example, record this study through `POST /v1/research/studies`. The values
@@ -219,7 +224,7 @@ For example, repeated requests to turn support conversations into tracked work
 could first suggest an existing connector and a skill. If those are insufficient,
 the next proposal could add the missing connector action and a workspace view.
 A verified tool failure could instead lead to a regression test and a draft PR
-against the responsible Hanzo repository.
+against the relevant Hanzo repository.
 
 ## Personal learning and shared improvement
 
